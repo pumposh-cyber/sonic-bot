@@ -24,13 +24,12 @@ describe('embed', () => {
     expect(result[1]).toBeCloseTo(0.001)
   })
 
-  it('calls the text-embedding-3-small model', async () => {
+  it('calls the openai/text-embedding-3-small model via OpenRouter', async () => {
     const OpenAI = require('openai').default
     await embed('test')
-    // mock.results[0].value is the object returned by new OpenAI()
     const instance = OpenAI.mock.results[0].value
     expect(instance.embeddings.create).toHaveBeenCalledWith(
-      expect.objectContaining({ model: 'text-embedding-3-small' })
+      expect.objectContaining({ model: 'openai/text-embedding-3-small' })
     )
   })
 })
