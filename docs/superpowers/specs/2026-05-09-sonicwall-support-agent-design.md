@@ -35,6 +35,51 @@ An LLM-powered support agent for [sonicwall.com/support](https://www.sonicwall.c
 - **Swap:** Set `OPENROUTER_MODEL` env var — zero code changes required
 - **Integration:** `createOpenAI({ baseURL: 'https://openrouter.ai/api/v1' })` from `@ai-sdk/openai`
 
+### System Architecture Diagram
+
+```mermaid
+graph TD
+  subgraph Frontend
+    W[① Widget<br/>Floating chat bubble]
+    SA[② Standalone App<br/>/app route]
+  end
+
+  subgraph Agent Core ["Agent Core (Next.js API)"]
+    CHAT[③ /api/chat<br/>streamText + tools]
+    TICKET[/api/ticket<br/>Email submission]
+  end
+
+  subgraph Tools
+    SD[search_docs<br/>query → top-5 chunks]
+    ESC[escalate_to_support<br/>summary → email form]
+  end
+
+  subgraph Data
+    VS[④ Vector Store<br/>mock: JSON · prod: Supabase pgvector]
+    INGEST[⑤ Ingestion Script<br/>npm run ingest]
+    SEED[data/seed-articles.json<br/>15-20 KB articles]
+  end
+
+  subgraph External
+    OR[⑦ OpenRouter<br/>llama-3.3-70b default]
+    OAI[OpenAI Embeddings<br/>text-embedding-3-small]
+    RESEND[⑥ Resend<br/>Support email]
+  end
+
+  W -->|POST /api/chat| CHAT
+  SA -->|POST /api/chat| CHAT
+  SA -->|POST /api/ticket| TICKET
+  CHAT --> SD
+  CHAT --> ESC
+  SD --> VS
+  SD --> OAI
+  CHAT --> OR
+  TICKET --> RESEND
+  INGEST --> SEED
+  INGEST --> OAI
+  INGEST --> VS
+```
+
 ---
 
 ## Agent Design
@@ -67,15 +112,57 @@ Always cite the source article URL in your answer.
 
 ## Conversation Turn Flow
 
-1. User sends message → `POST /api/chat` with `{ messages, sessionId }`
-2. System prompt applied with tool definitions
-3. Model calls `search_docs(query)` → receives top-5 chunks
-4. **Happy path:** Model streams answer grounded in chunks + cites source URL(s)
-5. **Escalation path:** Model calls `escalate_to_support(summary)` → UI renders inline email form → on submit, Resend sends email to support inbox with full conversation transcript
+```mermaid
+sequenceDiagram
+  actor User
+  participant UI as Widget / App
+  participant API as /api/chat
+  participant LLM as OpenRouter (LLM)
+  participant VS as Vector Store
+  participant Email as Resend
+
+  User->>UI: Sends message
+  UI->>API: POST /api/chat {messages, sessionId}
+  API->>LLM: streamText with system prompt + tools
+  LLM->>API: tool_call: search_docs(query)
+  API->>VS: cosine similarity search
+  VS-->>API: top-5 chunks + source URLs
+  API-->>LLM: tool result
+
+  alt Confident answer found
+    LLM-->>UI: Stream answer + citation links
+  else Docs insufficient
+    LLM->>API: tool_call: escalate_to_support(summary)
+    API-->>UI: Render inline escalation form
+    User->>UI: Fills Name, Email, submits
+    UI->>API: POST /api/ticket
+    API->>Email: Send email with transcript
+    Email-->>User: Confirmation
+  end
+```
 
 ---
 
 ## Doc Ingestion Pipeline
+
+```mermaid
+flowchart LR
+  subgraph Mock
+    A1[Manually curate\n15-20 KB articles] --> B1[data/seed-articles.json]
+    B1 --> C[Chunk\n~400 tokens each]
+  end
+
+  subgraph Prod
+    A2[Firecrawl\nsonicwall.com/support/knowledge-base] --> B2[~5000 articles\nclean markdown]
+    B2 --> C
+  end
+
+  C --> D[Embed\nOpenAI text-embedding-3-small\n1536-dim vectors]
+  D --> E{Store}
+  E -->|Mock| F[data/vector-store.json\nin-memory at runtime]
+  E -->|Prod| G[Supabase pgvector\ndocuments table]
+  G --> H[Vercel Cron\nweekly re-crawl]
+```
 
 ### Mock Mode (for validation)
 
@@ -121,6 +208,92 @@ Run: `npm run ingest` — one-time setup, ~2 min for 20 articles.
 
 ---
 
+## Evaluation Strategy
+
+Response quality is validated in two layers: offline (pre-deploy) and online (post-deploy).
+
+### Offline Evals
+
+Run via `npm run eval` in CI on every PR and before any production deploy.
+
+**Golden dataset** — `evals/golden-dataset.json`: 30–50 hand-crafted Q&A pairs covering:
+- Answerable questions (correct retrieval + answer expected)
+- Unanswerable questions (escalation expected, not a hallucinated answer)
+- Off-topic questions (polite decline expected)
+- Edge cases (ambiguous product versions, partial info in docs)
+
+**Metrics per run:**
+
+| Metric | Definition | Target |
+|--------|-----------|--------|
+| Retrieval precision | Fraction of returned chunks that are relevant to the query | ≥ 0.80 |
+| Answer correctness | LLM-as-judge: does the answer match the golden answer? | ≥ 0.85 |
+| Hallucination rate | Answers containing claims not in retrieved chunks | ≤ 0.05 |
+| Escalation accuracy | Correct escalation on unanswerable Qs | ≥ 0.90 |
+| Off-topic rejection rate | Correct refusal on out-of-scope queries | ≥ 0.95 |
+
+**LLM-as-judge:** A stronger judge model (e.g. `anthropic/claude-sonnet-4-6`) scores each answer against the golden answer and retrieved context on a 1–5 rubric. Results saved to `evals/results/YYYY-MM-DD.json` for trend tracking.
+
+**CI gate:** PR fails if any metric drops below target. Threshold values stored in `evals/thresholds.json` so they can be tightened over time.
+
+```mermaid
+flowchart LR
+  PR[PR opened] --> RUN[npm run eval]
+  RUN --> RETRIEVE[Run each golden Q\nthrough search_docs]
+  RETRIEVE --> ANSWER[Get agent answer]
+  ANSWER --> JUDGE[LLM-as-judge\nscores answer 1-5]
+  JUDGE --> METRICS[Compute metrics]
+  METRICS --> CHECK{All metrics\npass thresholds?}
+  CHECK -->|Yes| PASS[✓ CI passes]
+  CHECK -->|No| FAIL[✗ CI fails\nshow regression report]
+```
+
+### Online Evals
+
+Continuous monitoring of live traffic in production.
+
+**Signals collected per conversation** (logged to `evals/online-log` or PostHog):
+
+| Signal | How collected |
+|--------|---------------|
+| Escalation rate | % of sessions that trigger `escalate_to_support` |
+| Tool call count per turn | Avg number of `search_docs` calls per message |
+| User thumbs up / down | Optional in-chat feedback buttons |
+| Session abandonment | User stops responding after an answer |
+| Time-to-first-token | Streaming latency p50/p95 |
+
+**LLM-as-judge sampling:** Every 6 hours, randomly sample 20 live conversations → run the same judge model used in offline evals → flag any conversation scoring ≤ 2/5 for human review.
+
+**Alerting thresholds (trigger Slack / email alert):**
+
+| Metric | Alert if... |
+|--------|------------|
+| Escalation rate | > 40% over a 1-hour window (retrieval may be broken) |
+| Hallucination flag | Judge scores ≤ 2 on > 10% of sampled conversations |
+| p95 latency | > 8 seconds |
+
+```mermaid
+flowchart TD
+  LIVE[Live conversation] --> LOG[Log metadata + transcript]
+  LOG --> SAMPLE{Sampled?\n1-in-N}
+  SAMPLE -->|Yes| JUDGE[LLM-as-judge\nasync scoring]
+  SAMPLE -->|No| METRICS2[Aggregate metrics\nescalation rate, latency]
+  JUDGE --> FLAG{Score ≤ 2?}
+  FLAG -->|Yes| REVIEW[Flag for human review]
+  FLAG -->|No| METRICS2
+  METRICS2 --> DASH[Dashboard / PostHog]
+  METRICS2 --> ALERT{Threshold\nbreached?}
+  ALERT -->|Yes| NOTIFY[Slack / email alert]
+```
+
+### Continuous Validation
+
+- **Weekly doc freshness check:** Diff the live KB against the indexed vector store. New articles trigger an incremental ingest; deleted articles are tombstoned. Alerts if > 50 new articles are found (signals a major doc update).
+- **Prompt regression suite:** Anytime the system prompt is edited, the full golden dataset re-runs automatically before the change can be merged.
+- **Model upgrade path:** When switching `OPENROUTER_MODEL`, offline evals run against both old and new model side-by-side. New model must match or exceed all metric thresholds before the env var is updated in production.
+
+---
+
 ## File Structure
 
 ```
@@ -143,6 +316,11 @@ sonic-bot/
 │   └── embeddings.ts            # text-embedding-3-small wrapper
 ├── scripts/
 │   └── ingest.ts                # Doc ingestion pipeline
+├── evals/
+│   ├── golden-dataset.json      # 30-50 Q&A pairs for offline evals
+│   ├── thresholds.json          # CI pass/fail thresholds per metric
+│   ├── run-evals.ts             # Eval runner script
+│   └── results/                 # Per-run JSON results (trend tracking)
 ├── data/
 │   ├── seed-articles.json       # 15–20 curated SonicWall KB articles
 │   └── vector-store.json        # Generated by ingest script
@@ -151,6 +329,7 @@ sonic-bot/
 └── .env.local
     # OPENROUTER_API_KEY
     # OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct
+    # OPENAI_API_KEY
     # RESEND_API_KEY
     # SUPPORT_EMAIL=support@sonicwall.com
 ```
@@ -182,6 +361,7 @@ The mock uses the full production architecture with two simplifications:
 - [ ] Escalation form pre-fills correctly and sends email
 - [ ] Widget embeds and works on a test HTML page
 - [ ] Switching `OPENROUTER_MODEL` changes the model with no code change
+- [ ] `npm run eval` passes all offline eval thresholds against seed articles
 
 ---
 
@@ -191,4 +371,3 @@ The mock uses the full production architecture with two simplifications:
 - User authentication / session persistence server-side
 - Community forum (community.sonicwall.com) as a doc source
 - Multi-language support
-- Analytics / feedback loop on answer quality
