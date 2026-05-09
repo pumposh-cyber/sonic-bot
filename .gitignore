@@ -43,3 +43,6 @@ next-env.d.ts
 
 # temp scaffolding
 /sonic-bot-temp
+
+# generated vector store (run npm run ingest to regenerate)
+data/vector-store.json
