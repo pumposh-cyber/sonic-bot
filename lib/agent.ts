@@ -1,6 +1,8 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 import type { EscalationPayload } from './types'
+import { embed } from './embeddings'
+import { searchDocs } from './vector-store'
 
 export const SYSTEM_PROMPT = `You are a SonicWall support assistant. You ONLY answer questions based on documentation retrieved via search_docs — never from general knowledge or memory.
 
@@ -18,10 +20,12 @@ export const tools = {
       query: z.string().describe('The search query derived from the user question'),
     }),
     execute: async ({ query }) => {
-      const { embed } = await import('./embeddings')
-      const { searchDocs } = await import('./vector-store')
-      const embedding = await embed(query)
-      return searchDocs(embedding, 5)
+      try {
+        const embedding = await embed(query)
+        return searchDocs(embedding, 5)
+      } catch {
+        return [{ id: 'error', text: 'Search unavailable. Please try again.', sourceUrl: '', title: 'Error', product: '', score: 0 }]
+      }
     },
   }),
 

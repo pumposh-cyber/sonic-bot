@@ -12,8 +12,19 @@ const mockResults = [
   },
 ]
 
-jest.mock('../embeddings', () => ({ embed: jest.fn().mockResolvedValue(mockEmbedding) }))
-jest.mock('../vector-store', () => ({ searchDocs: jest.fn().mockReturnValue(mockResults) }))
+jest.mock('../embeddings', () => ({ embed: jest.fn().mockResolvedValue(new Array(1536).fill(0.1)) }))
+jest.mock('../vector-store', () => ({
+  searchDocs: jest.fn().mockReturnValue([
+    {
+      id: 'c1',
+      text: 'Hold reset button for 10 seconds.',
+      sourceUrl: 'https://sonicwall.com/kb/reset',
+      title: 'Factory Reset',
+      product: 'TZ Series',
+      score: 0.95,
+    },
+  ]),
+}))
 
 describe('SYSTEM_PROMPT', () => {
   it('instructs the model to call search_docs before answering', () => {
@@ -25,7 +36,7 @@ describe('SYSTEM_PROMPT', () => {
   })
 
   it('instructs the model to cite source URLs', () => {
-    expect(SYSTEM_PROMPT.toLowerCase()).toMatch(/cite|source/)
+    expect(SYSTEM_PROMPT.toLowerCase()).toMatch(/cite.*source.*url/s)
   })
 })
 
@@ -40,6 +51,8 @@ describe('tools.search_docs', () => {
     expect(Array.isArray(result)).toBe(true)
     expect(result[0]).toHaveProperty('sourceUrl')
     expect(result[0]).toHaveProperty('text')
+    const { embed } = require('../embeddings')
+    expect(embed).toHaveBeenCalledWith('reset TZ370')
   })
 })
 
