@@ -46,3 +46,4 @@ next-env.d.ts
 
 # generated vector store (run npm run ingest to regenerate)
 data/vector-store.json
+data/tickets.json
