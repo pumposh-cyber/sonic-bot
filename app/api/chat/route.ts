@@ -1,4 +1,4 @@
-import { streamText } from 'ai'
+import { streamText, stepCountIs } from 'ai'
 import { createOpenAI } from '@ai-sdk/openai'
 import { SYSTEM_PROMPT, tools } from '@/lib/agent'
 
@@ -17,8 +17,8 @@ export async function POST(req: Request) {
     system: SYSTEM_PROMPT,
     messages,
     tools,
-    maxSteps: 5,
+    stopWhen: stepCountIs(5),
   })
 
-  return result.toDataStreamResponse()
+  return result.toUIMessageStreamResponse()
 }

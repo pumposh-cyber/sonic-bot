@@ -5,12 +5,13 @@ import { POST } from '../route'
 
 jest.mock('ai', () => ({
   streamText: jest.fn().mockReturnValue({
-    toDataStreamResponse: jest.fn().mockReturnValue(
+    toUIMessageStreamResponse: jest.fn().mockReturnValue(
       new Response('data: done\n\n', {
         headers: { 'Content-Type': 'text/event-stream' },
       })
     ),
   }),
+  stepCountIs: jest.fn().mockReturnValue({}),
 }))
 
 jest.mock('@ai-sdk/openai', () => ({
