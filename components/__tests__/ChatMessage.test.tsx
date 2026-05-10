@@ -2,6 +2,9 @@ import { render, screen } from '@testing-library/react'
 import { ChatMessage } from '../ChatMessage'
 import type { UIMessage } from 'ai'
 
+jest.mock('react-markdown', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <>{children}</> }))
+jest.mock('remark-gfm', () => ({ __esModule: true, default: () => {} }))
+
 jest.mock('../EscalationForm', () => ({
   EscalationForm: ({ summary }: { summary: string }) => <div data-testid="escalation-form">{summary}</div>,
 }))

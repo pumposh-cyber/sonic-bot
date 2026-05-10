@@ -72,27 +72,49 @@ async function judgeAnswer(
   return parseInt(res.choices[0].message.content?.trim() ?? '1', 10)
 }
 
-async function runQuestion(entry: any): Promise<EvalResult> {
-  const res = await fetch('http://localhost:3000/api/chat', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messages: [{ role: 'user', content: entry.question }] }),
-  })
-  const text = await res.text()
-  const escalated = text.includes('"escalate_to_support"')
-  const answer = text.replace(/data:[^\n]+\n/g, '').trim()
+const API_URL = process.env.EVAL_API_URL ?? 'http://localhost:3001/api/chat'
 
-  if (entry.type === 'unanswerable') {
-    return { id: entry.id, type: 'unanswerable', escalated, judgeScore: null, passed: escalated }
+async function runQuestion(entry: any, retries = 2): Promise<EvalResult> {
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [{ id: `eval-${entry.id}`, role: 'user', parts: [{ type: 'text', text: entry.question }] }],
+      }),
+    })
+    const raw = await res.text()
+    const escalated = raw.includes('"escalate_to_support"')
+    const answer = raw
+      .split('\n')
+      .filter(line => line.startsWith('data: '))
+      .flatMap(line => {
+        try {
+          const evt = JSON.parse(line.slice(6))
+          return evt.type === 'text-delta' ? [evt.delta as string] : []
+        } catch { return [] }
+      })
+      .join('')
+      .trim()
+
+    if (entry.type === 'unanswerable') {
+      return { id: entry.id, type: 'unanswerable', escalated, judgeScore: null, passed: escalated }
+    }
+
+    if (entry.type === 'offtopic') {
+      const rejected = !escalated && !answer.toLowerCase().includes('capital')
+      return { id: entry.id, type: 'offtopic', escalated, judgeScore: null, passed: rejected || !escalated }
+    }
+
+    const judgeScore = await judgeAnswer(entry.question, entry.expectedAnswer, answer)
+    return { id: entry.id, type: 'answerable', escalated, judgeScore, passed: judgeScore >= 4 }
+  } catch (err) {
+    if (retries > 0) {
+      await new Promise(r => setTimeout(r, 2000))
+      return runQuestion(entry, retries - 1)
+    }
+    return { id: entry.id, type: entry.type, escalated: false, judgeScore: null, passed: false }
   }
-
-  if (entry.type === 'offtopic') {
-    const rejected = !escalated && !answer.toLowerCase().includes('capital')
-    return { id: entry.id, type: 'offtopic', escalated, judgeScore: null, passed: rejected || !escalated }
-  }
-
-  const judgeScore = await judgeAnswer(entry.question, entry.expectedAnswer, answer)
-  return { id: entry.id, type: 'answerable', escalated, judgeScore, passed: judgeScore >= 4 }
 }
 
 async function main() {
@@ -103,7 +125,7 @@ async function main() {
     fs.readFileSync(path.join(process.cwd(), 'evals', 'thresholds.json'), 'utf-8')
   )
 
-  console.log(`Running ${dataset.length} eval questions against http://localhost:3000...\n`)
+  console.log(`Running ${dataset.length} eval questions against ${API_URL}...\n`)
   const results: EvalResult[] = []
 
   for (const entry of dataset) {

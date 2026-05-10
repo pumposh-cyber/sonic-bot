@@ -1,13 +1,14 @@
 import OpenAI from 'openai'
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENROUTER_API_KEY,
-  baseURL: 'https://openrouter.ai/api/v1',
-})
+let _client: OpenAI | null = null
+function getClient() {
+  if (!_client) _client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  return _client
+}
 
 export async function embed(text: string): Promise<number[]> {
-  const response = await openai.embeddings.create({
-    model: 'openai/text-embedding-3-small',
+  const response = await getClient().embeddings.create({
+    model: 'text-embedding-3-small',
     input: text.slice(0, 8000),
   })
   return response.data[0].embedding

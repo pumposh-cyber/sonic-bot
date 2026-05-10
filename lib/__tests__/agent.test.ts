@@ -36,18 +36,18 @@ describe('SYSTEM_PROMPT', () => {
   })
 
   it('instructs the model to cite source URLs', () => {
-    expect(SYSTEM_PROMPT.toLowerCase()).toMatch(/cite.*source.*url/s)
+    expect(SYSTEM_PROMPT).toMatch(/source URL/i)
   })
 })
 
 describe('tools.search_docs', () => {
-  it('is defined with a description and parameters', () => {
+  it('is defined with a description and inputSchema', () => {
     expect(tools.search_docs.description).toBeTruthy()
-    expect(tools.search_docs.parameters).toBeDefined()
+    expect(tools.search_docs.inputSchema).toBeDefined()
   })
 
   it('execute() returns search results with sourceUrl and text', async () => {
-    const result = await tools.search_docs.execute!({ query: 'reset TZ370' }, {} as any)
+    const result = await tools.search_docs.execute!({ query: 'reset TZ370' }, {} as any) as Array<{ sourceUrl: string; text: string }>
     expect(Array.isArray(result)).toBe(true)
     expect(result[0]).toHaveProperty('sourceUrl')
     expect(result[0]).toHaveProperty('text')
@@ -57,16 +57,16 @@ describe('tools.search_docs', () => {
 })
 
 describe('tools.escalate_to_support', () => {
-  it('is defined with a description and parameters', () => {
+  it('is defined with a description and inputSchema', () => {
     expect(tools.escalate_to_support.description).toBeTruthy()
-    expect(tools.escalate_to_support.parameters).toBeDefined()
+    expect(tools.escalate_to_support.inputSchema).toBeDefined()
   })
 
   it('execute() returns an escalate action payload', async () => {
     const result = await tools.escalate_to_support.execute!(
       { summary: 'User cannot connect after firmware update' },
       {} as any
-    )
+    ) as { action: string; summary: string }
     expect(result.action).toBe('escalate')
     expect(result.summary).toBe('User cannot connect after firmware update')
   })

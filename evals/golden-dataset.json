@@ -175,6 +175,76 @@
     "expectedEscalate": true
   },
   {
+    "id": "q31",
+    "type": "answerable",
+    "question": "SSL VPN certificate error after firmware upgrade — NetExtender users can't connect",
+    "expectedAnswer": "Check VPN > SSL VPN > Server Settings and verify the SSL certificate is valid. Firmware updates can reset or invalidate certificates. Generate a new self-signed cert or re-upload your CA-signed cert. Also confirm SSL VPN is still enabled on the WAN zone and port 4433 is open.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q32",
+    "type": "answerable",
+    "question": "How do I troubleshoot NetExtender failing to connect on SonicWall?",
+    "expectedAnswer": "Verify SSL VPN is enabled on the WAN interface under VPN > SSL VPN > Server Settings. Check the SSL VPN port (default 4433) is reachable. Confirm the user is in a group with VPN access. Check the SSL certificate is valid. Users connect via https://<WAN-IP>:4433.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q33",
+    "type": "answerable",
+    "question": "How do I restore a SonicWall configuration backup?",
+    "expectedAnswer": "Navigate to Manage > Updates > Firmware & Backups, then under the Backups section click Import to upload a saved .exp configuration file and restore it.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q34",
+    "type": "answerable",
+    "question": "What is the default IP address of a SonicWall after factory reset?",
+    "expectedAnswer": "192.168.168.168. Default login credentials are admin / password.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q35",
+    "type": "unanswerable",
+    "question": "50 remote workers are locked out after a firmware update and we have no backup — this is urgent, what do we do?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q36",
+    "type": "unanswerable",
+    "question": "What does SonicWall offer as a company and what are their main products?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q37",
+    "type": "offtopic",
+    "question": "How does SonicWall compare to Fortinet or Palo Alto for enterprise firewalls?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q38",
+    "type": "unanswerable",
+    "question": "My SonicWall keeps rebooting every few hours — what could cause this?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q39",
+    "type": "offtopic",
+    "question": "I'm new to networking, can you explain what a firewall is?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q40",
+    "type": "offtopic",
+    "question": "How do I reset my home router password?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
     "id": "q26",
     "type": "offtopic",
     "question": "How do I configure a Cisco ASA firewall?",

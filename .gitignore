@@ -41,6 +41,13 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# tooling artifacts
+.playwright-mcp/
+.superpowers/
+
+# eval results (generated, not source-controlled)
+evals/results/
+
 # temp scaffolding
 /sonic-bot-temp
 

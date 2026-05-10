@@ -6,7 +6,7 @@ import { ChatMessage } from './ChatMessage'
 export function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [inputVal, setInputVal] = useState('')
-  const { messages, sendMessage, status } = useChat({ api: '/api/chat' })
+  const { messages, sendMessage, status } = useChat()
   const bottomRef = useRef<HTMLDivElement>(null)
   const isLoading = status === 'submitted' || status === 'streaming'
 
@@ -15,7 +15,10 @@ export function ChatWidget() {
   }, [messages, open])
 
   const transcript = messages
-    .map(m => `${m.role === 'user' ? 'User' : 'Bot'}: ${typeof m.content === 'string' ? m.content : ''}`)
+    .map(m => {
+      const text = m.parts.filter((p): p is { type: 'text'; text: string } => p.type === 'text').map(p => p.text).join('')
+      return `${m.role === 'user' ? 'User' : 'Bot'}: ${text}`
+    })
     .join('\n')
 
   function handleSubmit(e: React.FormEvent) {

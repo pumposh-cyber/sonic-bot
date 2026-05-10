@@ -12,6 +12,7 @@ jest.mock('ai', () => ({
     ),
   }),
   stepCountIs: jest.fn().mockReturnValue({}),
+  convertToModelMessages: jest.fn().mockResolvedValue([]),
 }))
 
 jest.mock('@ai-sdk/openai', () => ({
