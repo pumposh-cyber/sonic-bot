@@ -15,7 +15,7 @@ jest.mock('ai', () => ({
 }))
 
 jest.mock('@ai-sdk/openai', () => ({
-  createOpenAI: jest.fn().mockReturnValue(jest.fn()),
+  createOpenAI: jest.fn().mockReturnValue({ chat: jest.fn().mockReturnValue('mock-model') }),
 }))
 
 jest.mock('@/lib/agent', () => ({

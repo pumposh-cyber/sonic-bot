@@ -15,7 +15,7 @@ export async function POST(req: Request) {
   const start = Date.now()
 
   const result = streamText({
-    model: openrouter(model),
+    model: openrouter.chat(model),
     system: SYSTEM_PROMPT,
     messages,
     tools,
