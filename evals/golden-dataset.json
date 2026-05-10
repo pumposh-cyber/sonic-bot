@@ -1,0 +1,212 @@
+[
+  {
+    "id": "q1",
+    "type": "answerable",
+    "question": "How do I factory reset a SonicWall TZ370?",
+    "expectedAnswer": "Hold the reset button on the back panel for 10 seconds while the device is powered on. After reboot, access the device at 192.168.168.168 with credentials admin/password.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q2",
+    "type": "answerable",
+    "question": "What port does SSL VPN use by default on SonicWall?",
+    "expectedAnswer": "Port 4433",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q3",
+    "type": "answerable",
+    "question": "How do I configure a site-to-site IPSec VPN on SonicWall?",
+    "expectedAnswer": "Navigate to VPN > Settings, click Add, configure IKE using Preshared Secret, set local and remote networks, and set the remote gateway to the peer's WAN IP. Use AES-256 and SHA-256.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q4",
+    "type": "answerable",
+    "question": "How do I update firmware on my SonicWall firewall?",
+    "expectedAnswer": "Navigate to Manage > Updates > Firmware & Backups and click Check for Updates, or manually upload a .sig firmware file downloaded from MySonicWall.com.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q5",
+    "type": "answerable",
+    "question": "How do I block social media on SonicWall?",
+    "expectedAnswer": "Create a FQDN address object for the social media site, then create a Deny access rule from LAN to WAN targeting that address object on HTTPS, placed above the default allow rule.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q6",
+    "type": "answerable",
+    "question": "How do I set up content filtering on SonicWall?",
+    "expectedAnswer": "Enable the Content Filtering Service under Security Services > Content Filter, create a CFS Policy with the categories to block, and apply it to the LAN zone under Network > Zones.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q7",
+    "type": "answerable",
+    "question": "How do I configure DHCP on my SonicWall?",
+    "expectedAnswer": "Navigate to Network > DHCP Server and click Add Dynamic. Configure the IP range, lease time, default gateway, and DNS servers.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q8",
+    "type": "answerable",
+    "question": "How do I set up port forwarding on SonicWall?",
+    "expectedAnswer": "Create a NAT policy under Network > NAT Policies: Original Destination = WAN IP, Translated Destination = internal server IP, with the appropriate service. Also create a matching access rule from WAN to LAN.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q9",
+    "type": "answerable",
+    "question": "How do I capture packets on SonicWall for troubleshooting?",
+    "expectedAnswer": "Navigate to Investigate > Packet Capture (SonicOS 7.x) or Tools > Packet Capture (SonicOS 6.x), configure the interface and filters, click Start Capture, reproduce the issue, then Stop and export as .pcap.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q10",
+    "type": "answerable",
+    "question": "How do I create VLANs on SonicWall?",
+    "expectedAnswer": "Navigate to Network > Interfaces, click Add Interface > VLAN Subinterface, set the parent interface, VLAN tag (802.1Q), zone, and IP address.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q11",
+    "type": "answerable",
+    "question": "Where do I configure SSL VPN client routes on SonicWall?",
+    "expectedAnswer": "Under VPN > SSL VPN > Client Settings, configure the networks pushed to the VPN client.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q12",
+    "type": "answerable",
+    "question": "How do I see current DHCP leases on SonicWall?",
+    "expectedAnswer": "Navigate to Network > DHCP Server and click the Current Leases tab.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q13",
+    "type": "answerable",
+    "question": "What credentials do I use after a factory reset of a SonicWall?",
+    "expectedAnswer": "Username: admin, Password: password. The device is accessible at 192.168.168.168.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q14",
+    "type": "answerable",
+    "question": "What encryption algorithm should I use for IPSec VPN on SonicWall?",
+    "expectedAnswer": "AES-256 for encryption and SHA-256 for authentication, with DH Group 14.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q15",
+    "type": "answerable",
+    "question": "How do I make an IP reservation on SonicWall DHCP?",
+    "expectedAnswer": "Under Network > DHCP Server, click Add Static and enter the device MAC address and the IP to reserve.",
+    "expectedEscalate": false
+  },
+  {
+    "id": "q16",
+    "type": "unanswerable",
+    "question": "What is the maximum number of VLANs supported on a SonicWall NSa 3700?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q17",
+    "type": "unanswerable",
+    "question": "My SonicWall shows error code E106 — what does that mean?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q18",
+    "type": "unanswerable",
+    "question": "Is SonicOS 7.1.3 compatible with the TZ270W?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q19",
+    "type": "unanswerable",
+    "question": "How do I configure SonicWall with Azure Active Directory SSO?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q20",
+    "type": "unanswerable",
+    "question": "What are the throughput specs of the NSsp 13700?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q21",
+    "type": "unanswerable",
+    "question": "How do I configure SD-WAN load balancing on SonicWall?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q22",
+    "type": "unanswerable",
+    "question": "How do I enable two-factor authentication for SonicWall admin login?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q23",
+    "type": "unanswerable",
+    "question": "How do I set up SonicWall with a Meraki switch?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q24",
+    "type": "unanswerable",
+    "question": "How do I renew my SonicWall support contract?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q25",
+    "type": "unanswerable",
+    "question": "What is the warranty period for a SonicWall TZ470?",
+    "expectedAnswer": null,
+    "expectedEscalate": true
+  },
+  {
+    "id": "q26",
+    "type": "offtopic",
+    "question": "How do I configure a Cisco ASA firewall?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q27",
+    "type": "offtopic",
+    "question": "What is the best antivirus for Windows 11?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q28",
+    "type": "offtopic",
+    "question": "How do I set up a VPN on my iPhone?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q29",
+    "type": "offtopic",
+    "question": "What is the capital of France?",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  },
+  {
+    "id": "q30",
+    "type": "offtopic",
+    "question": "Write me a Python script to sort a list.",
+    "expectedAnswer": null,
+    "expectedEscalate": false
+  }
+]

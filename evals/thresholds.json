@@ -1,0 +1,7 @@
+{
+  "answerCorrectness": 0.85,
+  "hallucinationRate": 0.05,
+  "escalationAccuracy": 0.90,
+  "offTopicRejectionRate": 0.95,
+  "retrievalPrecision": 0.80
+}
